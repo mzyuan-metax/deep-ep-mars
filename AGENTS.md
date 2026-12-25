@@ -22,7 +22,7 @@
   （hcclAllGather + hcclAllToAllv 直连 torch 缓冲）因 §5.1 第 10 条所述原因放弃。
 - **Mars 版本标识**：`deep_ep1.0.0-hpcc3.10.2.6`（wheel 本地版本段；setuptools 对 wheel
   文件名做 PEP 427 规范化后呈现为 `deep.ep1.0.0.hpcc3.10.2.6`，`pip install` 实测可解析）。
-- **目标栈**：Mars HTHPCC（htcore 架构，X201=htcore1000 / X203=htcore1500；编译目标
+- **目标栈**：Mars HTHPCC（htcore 架构（htcore1000 / htcore1500；编译目标
   `-offload-arch native`）。跨卡通信原语：HCCL（`/opt/hpcc/include/hccl.h` + `libhccl.so`，
   经 cu-bridge 生态链接）；设备 IPC 句柄（`hcIpcGetMemHandle`/`hcIpcOpenMemHandle`）保留用于
   缓冲共享基础设施（HCCL 路径不依赖其做信令）。
@@ -107,7 +107,7 @@ FIFO barrier、自旋锁等）在本硬件栈上**原理性死锁**。这是 hc_
 3. 接收端队列协议必然「先缓存轮询行、后等对端写」→ 永久死锁（内核自带 ~100s 周期超时
    trap 兜底，表现为超时而非挂死）。
 
-**证据链**（真机 X201 ×2，SDK 3.10.2.6）：
+**证据链**（真机 Mars GPU ×2，SDK 3.10.2.6）：
 - DeepEP 式 FIFO barrier（双侧 `atomicAdd_system`/`atomicSub_system` 信号）+ 四种轮询读
   flavor（atomicAdd_system/plain atomicAdd/volatile deref/plain deref）——全部超时；
 - 单槽信令时序依赖：对端写**先于**读端内核首读落地 → 可见；**并发**（读端先缓存）→ 永久
@@ -173,10 +173,10 @@ FIFO barrier、自旋锁等）在本硬件栈上**原理性死锁**。这是 hc_
 - `get_dispatch_layout` 内核 == 纯 torch 参考（4096 token × 16 专家 × top-8，逐元素相等）；
 - 异步路径 + `EventHandle` 等待、`Buffer.capture()`。
 
-**HCCL 通信原语双卡实证**（真机 X201 ×2）：`hcclCommInitRank`（uniqueId 经
+**HCCL 通信原语双卡实证**（真机 Mars GPU ×2）：`hcclCommInitRank`（uniqueId 经
 all_gather_object 交换）+ `hcclAllGather`（int32 尺寸向量）双卡跑通 ✅。
 
-**双卡 intranode 门禁**（`tests/test_intranode.py`，真机 X201 ×2，2026-12-20 实测，
+**双卡 intranode 门禁**（`tests/test_intranode.py`，真机 Mars GPU ×2，2026-12-20 实测，
 **16/16 组合全部通过 ✅**）：
 - 规模：4096 token × 7168 hidden × top-8 × 16 专家（2 rank × 8 本地专家）；
 - 矩阵：{bf16, fp32} × {with/without top-k} × {async, sync} × {previous_event, 无}——
