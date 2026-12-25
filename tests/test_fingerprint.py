@@ -115,9 +115,18 @@ def test_detect_topology():
         dist.all_gather_object = real_gather
         F._CACHED_KEY = None
 
-    # check_single_node wrapper agrees
+    # check_single_node wrapper agrees.
+    # Isolate the host GPU visibility: check_single_node -> detect_topology
+    # auto-derives device_count from torch.cuda; the fast path
+    # (world_size > device_count => multi-node) must not fire here regardless
+    # of how the runner pins CUDA_VISIBLE_DEVICES (e.g. single-GPU pin on the
+    # shared real machine would otherwise misjudge the synthetic 2-rank group
+    # as cross-node). Patch the device count for this block only.
+    import torch
     F._CACHED_KEY = None
     real_gather = dist.all_gather_object
+    real_device_count = torch.cuda.device_count
+    torch.cuda.device_count = lambda: 8
     try:
         dist.all_gather_object = lambda out, obj, group=None: out.__setitem__(
             slice(None), ['boot:X', 'boot:X'])
@@ -125,6 +134,7 @@ def test_detect_topology():
         assert single and num_nodes == 1 and my_key.startswith(('boot:', 'machine-id:', 'hostname:'))
     finally:
         dist.all_gather_object = real_gather
+        torch.cuda.device_count = real_device_count
         F._CACHED_KEY = None
     print('[fingerprint/topology] OK')
 
