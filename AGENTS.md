@@ -26,7 +26,8 @@
   `-offload-arch native`）。跨卡通信原语：HCCL（`/opt/hpcc/include/hccl.h` + `libhccl.so`，
   经 cu-bridge 生态链接）；设备 IPC 句柄（`hcIpcGetMemHandle`/`hcIpcOpenMemHandle`）保留用于
   缓冲共享基础设施（HCCL 路径不依赖其做信令）。
-- **分支布局**：`main`（基线）+ `1.0.0`（版本分支），孤儿单提交发布，tag `v1.0.0`。
+- **分支布局**：`main`（基线）+ `1.0.0`（版本分支）+ `1.1.0`（v1.1 迭代线，与 main
+  树等价），孤儿单提交发布，tag `v1.0.0`。
 
 ### 1.1 v1.1 迭代（在 v1.0.0 基线上的四项增强）
 
@@ -305,6 +306,36 @@ wait / 主机 D2H 轮询 / flush+轮询）共 30 组合——**设备侧读者�
 公开渠道三查均无）；移植蓝图 = 厂商公开 DeepEP fork + 上游 1.0.0 语义参照；验证轨道 =
 移植产物 vs 纯 torch 参考实现（厂商 oracle 轨不可用，如实标注）。
 
+### 6.0 功能测试闭环（2026-12-25，§5A 规范；runner 可复现）
+
+一键入口：`bash mars/tests/run_all.sh`（GPU1 + flock 排队 + HPCC_PATH 自动 export +
+仓库结构自检；**分支自适应**：v1.1 套件按模块存在性运行，1.0.0 树对应套件 SKIP 注明）。
+**Runner 可复现门禁**：本节宣称的结论由入库 runner 实跑复现（真机实跑确认，见下）。
+
+- **GPU-free 功能套件**（`mars/tests/test_api_surface.py`，两分支树可跑）：
+  set_num_sms 偶数断言 / get_dispatch_config / get_combine_config（含
+  unsupported rank → AssertionError）/ get_low_latency_rdma_size_hint（纯计算）/
+  RDMA fail-fast 守卫（num_rdma_bytes>0 与 low_latency_mode=True 在任何运行时
+  工作前抛 RuntimeError）——全 PASS；
+- **v1.1 套件**（1.1.0 树）：transport registry / fingerprint / timeout diag /
+  gloo 双进程集成——全 PASS（2026-12-22 基线 + 本轮 runner 复跑）；
+- **单卡冒烟**（GPU1）：Buffer/IPC 句柄/布局内核 vs 纯 torch 参考/异步路径——全 PASS；
+- **双卡 intranode 门禁**：本轮**未复跑**（GPU0 外部负载，双卡窗口不可得）——
+  引用 2026-12-20（v1.0 树）与 2026-12-22（v1.1 树）16/16 记录；`--with-dual`
+  入口保留，双卡空闲窗口可一键复跑；
+- **测试侧加固**（本轮）：`tests/test_fingerprint.py` 拓扑测试对 GPU pin 的
+  交互隔离（device_count patch，KNOWN-ISSUES KI-DEEP-EP-05）。
+
+**测试覆盖明细**：算子 3/6=50.0%、函数 API 17/22=77.3%（1.0.0 分支口径
+13/18=72.2%）——摘要 `mars/reports/`、逐项 `mars/docs/`（ops-surface /
+api-surface）；README「功能」节结论与清单一致。
+
+**审计记录**：
+
+| 日期 | 场景 | 对象 | 结论 | 处理 |
+|---|---|---|---|---|
+| 2026-12-25 | 全树红线（audit.sh） | 工作树（含 mars/ 新增与 README 双版） | AUDIT PASS（六项检查零真命中） | README 泛称化（无型号/SDK 版本号/厂商标识）；AGENTS 保留技术口径 |
+
 **单卡冒烟**（`tests/test_smoke_layout.py`，真机实测，全部通过 ✅）：
 - Buffer 构造 + `sync`（设备查询、缓冲分配、IPC 句柄生成、mapped-host MoE 计数器、32MiB workspace）；
 - `get_local_buffer_tensor`（IPC 缓冲张视图）；
@@ -411,3 +442,5 @@ GPU 空闲态采集，跑完即释放——ht-smi Process 段复核无遗留）�
 - `mars-hpcc-dev-runtime` —— hc_runtime API 参考（IPC/流/事件接口依据）
 - `mars-hpcc-github` —— 仓库命名/README/AGENTS/发布规范
 - `mars-hpcc-convert` —— 源栈→hpcc 命名转换 CLI（本包未触发：源码零平台前缀符号）
+- `mars-hpcc-audit` —— 推送前红线审计门禁
+- `mars-hpcc-deep-ep` —— 项目专属维护技能
