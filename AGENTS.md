@@ -335,6 +335,7 @@ api-surface）；README「功能」节结论与清单一致。
 | 日期 | 场景 | 对象 | 结论 | 处理 |
 |---|---|---|---|---|
 | 2026-12-25 | 全树红线（audit.sh） | 工作树（含 mars/ 新增与 README 双版） | AUDIT PASS（六项检查零真命中） | README 泛称化（无型号/SDK 版本号/厂商标识）；AGENTS 保留技术口径 |
+| 2026-12-31 | 全树红线（audit.sh） | docs/readme-align-105 分支（README 中英双版十节对齐 + mars/PROMPT.md 新增） | AUDIT PASS（六项检查零真命中） | README 概述序号化（消灭 >450 字大段）、Release 节补全、提示词链接改指 mars/PROMPT.md |
 
 **单卡冒烟**（`tests/test_smoke_layout.py`，真机实测，全部通过 ✅）：
 - Buffer 构造 + `sync`（设备查询、缓冲分配、IPC 句柄生成、mapped-host MoE 计数器、32MiB workspace）；
