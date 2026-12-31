@@ -9,6 +9,7 @@
 |---|---|
 | `README.md` | 本文件（目录总说明） |
 | `QUICK_START.md` | 详细编译/验证/运行步骤（根 README 三节只留代码块） |
+| `PROMPT.md` | 完整提示词与约束（根 README「提示词」节入口） |
 | `ENV.md` | 真机环境快照（无 IP/凭据） |
 | `DEPS.md` | 依赖单一事实源（运行/构建） |
 | `docs/` | 逐项清单 + PORT-HISTORY / KNOWN-ISSUES / PORT-DIFF / UPSTREAM-TRACK（索引见 docs/README.md） |
